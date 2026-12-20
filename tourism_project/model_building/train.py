@@ -9,6 +9,7 @@ import mlflow.xgboost
 from sklearn.preprocessing import StandardScaler
 from sklearn.compose import make_column_transformer
 from sklearn.pipeline import make_pipeline
+import traceback
 
 # Xtrain/Xtest/ytrain/ytest are downloaded from the previous job's artifact
 Xtrain = pd.read_csv("Xtrain.csv")
@@ -137,9 +138,30 @@ with mlflow.start_run():
     print("\nTest Set Confusion Matrix:")
     print(confusion_matrix(ytest, y_pred_test))
 
-      # Save next to app.py so the Streamlit app can load it directly, and log
-    # it as an MLflow artifact for traceability
-    model_path = "tourism_project/deployment/best_tourism_model_v1.joblib"
+try:
+    # Create deployment directory if it doesn't exist
+    deployment_dir = "tourism_project/deployment"
+    os.makedirs(deployment_dir, exist_ok=True)
+
+    model_path = os.path.join(
+        deployment_dir,
+        "best_tourism_model_v1.joblib"
+    )
+
+    # Save trained model
     joblib.dump(best_model, model_path)
-    mlflow.log_artifact(model_path, artifact_path="model")
-    print(f"Model saved to {model_path}")
+
+    print(f"Model saved successfully: {model_path}")
+
+    # Log model as MLflow artifact
+    mlflow.log_artifact(
+        model_path,
+        artifact_path="model"
+    )
+
+    print("Model logged successfully to MLflow")
+
+except Exception as e:
+    print(f"Error while saving/logging model: {e}")
+    traceback.print_exc()
+    raise
