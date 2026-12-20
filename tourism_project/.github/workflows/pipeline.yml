@@ -66,10 +66,26 @@ jobs:
           name: data-splits
       - name: Start MLflow Server
         run: |
-          nohup mlflow ui --host 0.0.0.0 --port 5000 &  # Run MLflow UI in the background
-          sleep 5  # Wait for a moment to let the server starts
+          nohup mlflow server \
+          --host 127.0.0.1 \
+          --port 5000 \
+          --backend-store-uri sqlite:///mlflow.db \
+          --artifacts-destination ./mlartifacts \
+          > mlflow.log 2>&1 &
+
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:5000/health; then
+              echo "MLflow server started"
+              break
+            fi
+            sleep 2
+          done
+
       - name: Model Building
+        env:
+          MLFLOW_TRACKING_URI: http://127.0.0.1:5000
         run: python tourism_project/model_building/train.py
+        
       - name: Commit Trained Model
         run: |
           git config user.name "github-actions[bot]"
